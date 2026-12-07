@@ -177,3 +177,11 @@ def test_risk_is_one_percent_of_the_account():
     Bot(b, feed_until("10:00"), state={}, risk_pct=0.01,
         sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
     assert b.entries[0][2] == 12     # $24 of risk over a $2.00 stop
+
+
+def test_by_default_two_percent_of_the_account_is_at_risk():
+    b = FakeBroker(bp=20_000.0)
+    b.acct["equity"] = "2000"
+    Bot(b, feed_until("10:00"), state={},
+        sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
+    assert b.entries[0][2] == 20     # $40 of risk over a $2.00 stop

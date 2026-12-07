@@ -12,6 +12,7 @@ import math
 from . import signals as s
 
 SYMBOL = "QQQ"
+RISK_PCT = 0.02     # share of equity risked per trade (user, 2026-12-07)
 
 
 def closed_bar_key(now):
@@ -37,7 +38,7 @@ def _leg_fill(order):
 
 
 class Bot:
-    def __init__(self, broker, feed, state, risk_pct=0.01, risk_dollars=None,
+    def __init__(self, broker, feed, state, risk_pct=RISK_PCT, risk_dollars=None,
                  sig=s.signal, sleep=None, symbol=SYMBOL):
         self.broker, self.feed, self.state = broker, feed, state
         # risk per trade: a share of the account (grows with it), or fixed dollars
