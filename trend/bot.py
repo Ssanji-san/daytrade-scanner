@@ -37,10 +37,12 @@ def _leg_fill(order):
 
 
 class Bot:
-    def __init__(self, broker, feed, state, risk_dollars=20.0, sig=s.signal,
-                 sleep=None, symbol=SYMBOL):
+    def __init__(self, broker, feed, state, risk_pct=0.01, risk_dollars=None,
+                 sig=s.signal, sleep=None, symbol=SYMBOL):
         self.broker, self.feed, self.state = broker, feed, state
-        self.risk_dollars, self.sig, self.symbol = risk_dollars, sig, symbol
+        # risk per trade: a share of the account (grows with it), or fixed dollars
+        self.risk_pct, self.risk_dollars = risk_pct, risk_dollars
+        self.sig, self.symbol = sig, symbol
         self.sleep = sleep or __import__("time").sleep
         state.setdefault("trades", [])
         state.setdefault("open", None)
@@ -113,7 +115,8 @@ class Bot:
             check["note"] = "short signal, but the account cannot short"
             return
         risk = s.STOP_ATR * s.atr(bars, s.ATR_N, end)
-        qty = min(math.floor(self.risk_dollars / risk),
+        budget = self.risk_dollars or self.risk_pct * float(acct["equity"])
+        qty = min(math.floor(budget / risk),
                   math.floor(0.9 * float(acct["buying_power"]) / close))
         if qty < 1:
             check["note"] = "signal, but not one share fits"

@@ -169,3 +169,11 @@ def test_every_check_is_logged_for_the_status_page():
     t.cycle(et(10, 5))
     assert t.state["last_check"]["bar"] == "10:00"
     assert t.state["last_check"]["signal"] == 0
+
+
+def test_risk_is_one_percent_of_the_account():
+    b = FakeBroker()
+    b.acct["equity"] = "2400"
+    Bot(b, feed_until("10:00"), state={}, risk_pct=0.01,
+        sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
+    assert b.entries[0][2] == 12     # $24 of risk over a $2.00 stop
