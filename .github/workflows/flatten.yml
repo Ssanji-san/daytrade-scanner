@@ -1,12 +1,11 @@
 name: flatten
 
+# Safety net after the session: from 15:50 ET, closes any QQQ position or
+# order the trend bot left behind. Two crons cover daylight saving time.
 on:
   schedule:
-    # Two times cover DST: 19:50 UTC = 15:50 ET in summer,
-    # 20:50 UTC = 15:50 ET in winter. The script only closes positions
-    # inside the 15:40-16:00 ET window; otherwise it just reconciles.
-    - cron: "50 19 * * 1-5"
-    - cron: "50 20 * * 1-5"
+    - cron: "52 19 * * 1-5"
+    - cron: "52 20 * * 1-5"
   workflow_dispatch:
 
 concurrency: trading-session
@@ -20,27 +19,23 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Reconcile and flatten leftovers
+      - name: Close anything still open
         env:
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
-        run: python -m scanner.flatten
-
-      - name: Commit journal
+        run: python -u -m trend.run --close-out
+      - name: Commit
         run: |
           git config user.name "trade-bot"
           git config user.email "actions@github.com"
-          git add cache || true
+          git add docs/data/trend.json || true
           if ! git diff --cached --quiet; then
-            git commit -m "flatten reconcile [skip ci]" --quiet
+            git commit -m "trend close-out [skip ci]" --quiet
             git pull --rebase --autostash --quiet || true
             git push --quiet
           fi
