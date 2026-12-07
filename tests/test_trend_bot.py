@@ -171,17 +171,27 @@ def test_every_check_is_logged_for_the_status_page():
     assert t.state["last_check"]["signal"] == 0
 
 
-def test_risk_is_one_percent_of_the_account():
-    b = FakeBroker()
-    b.acct["equity"] = "2400"
-    Bot(b, feed_until("10:00"), state={}, risk_pct=0.01,
-        sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
-    assert b.entries[0][2] == 12     # $24 of risk over a $2.00 stop
+def cheap_feed(now):
+    """QQQ at $100 so buying power never binds; ATR is still 1.0."""
+    return [flat_session(100.0) for _ in range(14)], {
+        k: v for k, v in flat_session(100.0).items() if k <= "10:00"}
 
 
-def test_by_default_two_percent_of_the_account_is_at_risk():
-    b = FakeBroker(bp=20_000.0)
-    b.acct["equity"] = "2000"
-    Bot(b, feed_until("10:00"), state={},
-        sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
-    assert b.entries[0][2] == 20     # $40 of risk over a $2.00 stop
+def sized(equity, bp=100_000.0, feed=cheap_feed):
+    b = FakeBroker(bp=bp)
+    b.acct["equity"] = str(equity)
+    Bot(b, feed, state={}, sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
+    return b.entries[0][2]
+
+
+def test_size_stays_on_a_2000_dollar_base_when_the_account_grows():
+    assert sized(7800) == 20          # 2% of $2,000 = $40 over a $2.00 stop
+
+
+def test_size_shrinks_with_the_account_below_2000():
+    assert sized(1500) == 15          # 2% of $1,500 = $30
+
+
+def test_buying_power_is_also_counted_on_the_2000_base():
+    # at $600 a share: 4 x $2,000 x 0.9 / 600 = 12, however rich the account
+    assert sized(7800, feed=feed_until("10:00")) == 12

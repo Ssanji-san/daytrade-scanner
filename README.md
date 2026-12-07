@@ -22,9 +22,11 @@ On 5-minute candles, regular hours, New York time (shorts are the mirror image):
    No target. **Everything closes at 15:55.** (The video's 3.5x ATR trailing
    stop tested worse here and in the video.)
 
-Size: **2% of the account's equity at risk** (shares = 2% of equity / stop distance), capped at 90% of
-buying power, so the size grows with the account. From $2,000 in 2020 at 2x costs the
-backtest grows QQQ to about $5,300, worst drop -12%; at 2% risk about $7,800, worst drop -23%.
+Size: **2% of a fixed $2,000 base at risk** ($40; shares = $40 / stop distance), with
+buying power also counted on that base (4 x $2,000), so gains do not grow the trades. If
+the account falls below $2,000 the size shrinks with it. At QQQ's ~$650 the buying-power
+cap binds (about 11 shares, ~$27 of risk). Backtest from $2,000 at 2x costs: QQQ ends near
+$5,000, worst drop about $490 (lowest balance $1,590); SPY near $4,450.
 
 **Backtest** (`intraday-momentum/trend16.py`, QQQ 5m SIP bars Jan 2020 - Dec 2026,
 1c a share per fill): 1,051 trades, **+0.134R a trade, 95% CI [+0.044, +0.224]**,

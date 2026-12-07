@@ -12,7 +12,10 @@ import math
 from . import signals as s
 
 SYMBOL = "QQQ"
-RISK_PCT = 0.02     # share of equity risked per trade (user, 2026-12-07)
+RISK_PCT = 0.02     # share of the trading base risked per trade (user, 2026-12-07)
+BASE_CAPITAL = 2000.0   # size as if the account were at most this (user, 2026-12-07):
+                        # gains do not grow the trades; losses do shrink them
+MARGIN = 4.0            # buying power per dollar of base
 
 
 def closed_bar_key(now):
@@ -116,9 +119,10 @@ class Bot:
             check["note"] = "short signal, but the account cannot short"
             return
         risk = s.STOP_ATR * s.atr(bars, s.ATR_N, end)
-        budget = self.risk_dollars or self.risk_pct * float(acct["equity"])
-        qty = min(math.floor(budget / risk),
-                  math.floor(0.9 * float(acct["buying_power"]) / close))
+        base = min(float(acct["equity"]), BASE_CAPITAL)
+        budget = self.risk_dollars or self.risk_pct * base
+        power = min(float(acct["buying_power"]), MARGIN * base)
+        qty = min(math.floor(budget / risk), math.floor(0.9 * power / close))
         if qty < 1:
             check["note"] = "signal, but not one share fits"
             return
