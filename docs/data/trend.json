@@ -1,1 +1,16 @@
-{"trades": [], "open": null}
+{
+ "trades": [],
+ "open": null,
+ "day": "2026-12-07",
+ "last_check": null,
+ "errors": [],
+ "updated": "2026-12-07 15:52:11 ET",
+ "equity": 2027.38,
+ "summary": {
+  "trades": 0,
+  "total_r": 0,
+  "total_pnl": 0,
+  "wins": 0,
+  "losses": 0
+ }
+}
