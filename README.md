@@ -1,4 +1,53 @@
-# Day Trade Momentum Scanner
+# QQQ trend bot (and the old momentum scanner)
+
+**Since 2026-12-07 the cloud bot trades one thing: QQQ, on an Alpaca paper
+account,** following the Nasdaq trend strategy from Algovibes' video "A Viewer
+Built a Day Trading Strategy I Couldn't Break". The penny-stock momentum bot
+below never showed an edge and no longer runs; its code stays for the local
+scanner.
+
+## The trend strategy (`trend/`)
+
+On 5-minute candles, regular hours, New York time (shorts are the mirror image):
+
+1. Close above a **rising 16-candle average**.
+2. Close above the **highs of the previous 8 candles**.
+3. **Efficiency ratio** over 20 candles above 0.40 (net move / path travelled).
+4. Close outside the **noise band**: the average move from the open at that
+   time of day over the last 14 sessions (Zarattini, Aziz & Barbon), around
+   the larger/smaller of today's open and yesterday's close.
+5. Signals from the candle closing at 09:40 to the one closing at 15:00; entry
+   at market right after. One position at a time.
+6. **Stop 2x ATR(14)**, held at Alpaca as part of the entry (OTO) order.
+   No target. **Everything closes at 15:55.** (The video's 3.5x ATR trailing
+   stop tested worse here and in the video.)
+
+Size: **1% of the account's equity at risk** (shares = 1% of equity / stop distance), capped at 90% of
+buying power, so the size grows with the account. From $2,000 in 2020 at 2x costs the
+backtest grows QQQ to about $5,300, worst drop -12%; at 2% risk about $7,800, worst drop -23%.
+
+**Backtest** (`intraday-momentum/trend16.py`, QQQ 5m SIP bars Jan 2020 - Dec 2026,
+1c a share per fill): 1,051 trades, **+0.134R a trade, 95% CI [+0.044, +0.224]**,
++141R, 42% winners, every year positive, max drawdown 12R; beats all 100
+random-direction runs (best +104R). The weak spots, as in the video: the
+median trade is a full stop, without the best 5% of trades it is -72R, and at
+4x costs it is no longer significant. SPY passes too; DIA and IWM do not.
+The video tested the same years, so none of this is out of sample: paper
+trading is the real test.
+
+**Running:** `trading-session` (cron-job.org at 07:30 ET) runs two jobs,
+until 12:30 and until 15:58; `flatten` at 15:52 ET closes anything left;
+`diagnose` is a read-only check of the account and data. Status and the trade
+journal: `docs/data/trend.json`, shown on GitHub Pages.
+
+```
+.venv\Scripts\python -m trend.run --check        # read-only, needs ALPACA_KEY/SECRET
+.venv\Scripts\python -m pytest tests/test_trend_*.py
+```
+
+---
+
+# The old momentum scanner (local only)
 
 A free, local, Ross Cameron (Warrior Trading)-style momentum scanner.
 Runs on your PC while you trade; dashboard at http://127.0.0.1:8124

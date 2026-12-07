@@ -1,0 +1,179 @@
+"""The trend bot's decisions, against a fake broker and a fixed clock."""
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from trend.bot import Bot, closed_bar_key
+
+NY = ZoneInfo("America/New_York")
+
+
+def et(h, m, s=20):
+    return dt.datetime(2026, 12, 8, h, m, s, tzinfo=NY)
+
+
+class FakeBroker:
+    def __init__(self, bp=10_000.0, shorting=True):
+        self.acct = {"buying_power": str(bp), "shorting_enabled": shorting,
+                     "equity": "2000"}
+        self.pos = None
+        self.entries, self.closed, self.cancelled = [], 0, 0
+        self.orders = {}
+
+    def account(self):
+        return self.acct
+
+    def position(self, symbol):
+        return self.pos
+
+    def enter(self, symbol, side, qty, stop):
+        self.entries.append((symbol, side, qty, stop))
+        oid = f"o{len(self.entries)}"
+        self.orders[oid] = {"id": oid, "status": "filled",
+                            "filled_avg_price": "600.10", "legs": [
+                                {"status": "new", "filled_avg_price": None}]}
+        self.pos = {"qty": str(qty * side), "avg_entry_price": "600.10"}
+        return self.orders[oid]
+
+    def order(self, oid):
+        return self.orders[oid]
+
+    def open_orders(self, symbol):
+        return []
+
+    def cancel_all(self, symbol, settle=10.0):
+        self.cancelled += 1
+
+    def close(self, symbol):
+        self.closed += 1
+        self.pos = None
+        self.orders["c1"] = {"id": "c1", "status": "filled",
+                             "filled_avg_price": "603.10"}
+        return self.orders["c1"]
+
+
+def flat_session(price=600.0):
+    keys, m = [], 9 * 60 + 30
+    while m <= 15 * 60 + 55:
+        keys.append(f"{m // 60:02d}:{m % 60:02d}")
+        m += 5
+    return {k: (price, price + 0.5, price - 0.5, price) for k in keys}
+
+
+def feed_until(key):
+    def feed(now):
+        today = {k: v for k, v in flat_session().items() if k <= key}
+        return [flat_session() for _ in range(14)], today
+    return feed
+
+
+def bot(broker, side=1, key="10:00"):
+    return Bot(broker, feed_until(key), state={}, risk_dollars=20,
+               sig=lambda bars, end, up, lo: side, sleep=lambda s: None)
+
+
+def test_closed_bar_key_is_the_bar_that_just_finished():
+    assert closed_bar_key(et(10, 5, 20)) == "10:00"
+    assert closed_bar_key(et(9, 40, 3)) == "09:35"
+
+
+def test_a_signal_enters_with_twenty_dollars_of_risk():
+    b = FakeBroker()
+    bot(b).cycle(et(10, 5))
+    # ATR of the flat bars is 1.0, so the stop is 2.00 away: 20 / 2 = 10 shares
+    assert b.entries == [("QQQ", 1, 10, pytest.approx(598.0))]
+
+
+def test_size_is_capped_by_buying_power():
+    b = FakeBroker(bp=3_000.0)
+    bot(b).cycle(et(10, 5))
+    assert b.entries[0][2] == 4      # 0.9 * 3000 / 600
+
+
+def test_no_order_when_not_even_one_share_fits():
+    b = FakeBroker(bp=100.0)
+    bot(b).cycle(et(10, 5))
+    assert b.entries == []
+
+
+def test_no_short_when_the_account_cannot_short():
+    b = FakeBroker(shorting=False)
+    bot(b, side=-1).cycle(et(10, 5))
+    assert b.entries == []
+
+
+def test_a_short_puts_the_stop_above():
+    b = FakeBroker()
+    bot(b, side=-1).cycle(et(10, 5))
+    assert b.entries == [("QQQ", -1, 10, pytest.approx(602.0))]
+
+
+def test_no_second_position_while_one_is_open():
+    b = FakeBroker()
+    t = bot(b)
+    t.cycle(et(10, 5))
+    t.feed = feed_until("10:05")
+    t.cycle(et(10, 10))
+    assert len(b.entries) == 1
+
+
+def test_no_entry_after_1500():
+    b = FakeBroker()
+    bot(b, key="15:00").cycle(et(15, 5))
+    assert b.entries == []
+
+
+def test_everything_is_closed_at_1555_and_journaled():
+    b = FakeBroker()
+    t = bot(b)
+    t.cycle(et(10, 5))
+    t.feed = feed_until("15:50")
+    t.cycle(et(15, 55))
+    assert b.cancelled == 1 and b.closed == 1
+    (trade,) = t.state["trades"]
+    assert trade["reason"] == "close"
+    assert trade["entry"] == pytest.approx(600.10)
+    assert trade["exit"] == pytest.approx(603.10)
+    assert trade["r"] == pytest.approx(3.0 / 2.0)
+    assert t.state.get("open") is None
+
+
+def test_a_stop_fill_is_journaled_when_the_position_disappears():
+    b = FakeBroker()
+    t = bot(b)
+    t.cycle(et(10, 5))
+    b.pos = None
+    b.orders["o1"]["legs"][0] = {"status": "filled", "filled_avg_price": "598.00"}
+    t.sig = lambda *a: 0
+    t.feed = feed_until("10:05")
+    t.cycle(et(10, 10))
+    (trade,) = t.state["trades"]
+    assert trade["reason"] == "stop"
+    assert trade["r"] == pytest.approx((598.0 - 600.10) / 2.0)
+
+
+def test_a_broker_position_the_state_does_not_know_is_adopted():
+    b = FakeBroker()
+    b.pos = {"qty": "-5", "avg_entry_price": "600"}
+    t = bot(b)
+    t.cycle(et(10, 5))
+    assert b.entries == []
+    assert t.state["open"]["side"] == -1
+    assert t.state["open"]["qty"] == 5
+
+
+def test_every_check_is_logged_for_the_status_page():
+    b = FakeBroker()
+    t = bot(b, side=0)
+    t.cycle(et(10, 5))
+    assert t.state["last_check"]["bar"] == "10:00"
+    assert t.state["last_check"]["signal"] == 0
+
+
+def test_risk_is_one_percent_of_the_account():
+    b = FakeBroker()
+    b.acct["equity"] = "2400"
+    Bot(b, feed_until("10:00"), state={}, risk_pct=0.01,
+        sig=lambda *a: 1, sleep=lambda s: None).cycle(et(10, 5))
+    assert b.entries[0][2] == 12     # $24 of risk over a $2.00 stop
