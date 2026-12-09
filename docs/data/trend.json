@@ -18,15 +18,10 @@
   }
  ],
  "open": null,
- "day": "2026-12-08",
- "last_check": {
-  "time": "2026-12-08 15:50:20",
-  "bar": "15:45",
-  "signal": 0,
-  "note": "outside the 09:40-15:00 entry window"
- },
+ "day": "2026-12-09",
+ "last_check": null,
  "errors": [],
- "updated": "2026-12-08 23:20:47 ET",
+ "updated": "2026-12-09 00:11:23 ET",
  "equity": 2001.31,
  "summary": {
   "trades": 1,
