@@ -20,13 +20,13 @@
  "open": null,
  "day": "2026-12-09",
  "last_check": {
-  "time": "2026-12-09 07:50:20",
-  "bar": "07:45",
+  "time": "2026-12-09 08:00:20",
+  "bar": "07:55",
   "signal": 0,
   "note": "outside the 09:40-15:00 entry window"
  },
  "errors": [],
- "updated": "2026-12-09 07:50:20 ET",
+ "updated": "2026-12-09 08:00:20 ET",
  "equity": 2001.15,
  "summary": {
   "trades": 1,
