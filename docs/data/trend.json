@@ -36,17 +36,18 @@
  "open": null,
  "day": "2026-12-10",
  "last_check": {
-  "time": "2026-12-10 11:40:20",
-  "bar": "11:35",
-  "signal": 0,
-  "close": 641.72,
+  "time": "2026-12-10 11:50:20",
+  "bar": "11:45",
+  "signal": -1,
+  "close": 639.74,
   "upper": 659.05,
   "lower": 641.56,
-  "sma": 643.14,
-  "er": 0.48
+  "sma": 642.58,
+  "er": 0.44,
+  "note": "short signal, but the account cannot short"
  },
  "errors": [],
- "updated": "2026-12-10 11:40:22 ET",
+ "updated": "2026-12-10 11:50:22 ET",
  "equity": 1971.07,
  "summary": {
   "trades": 2,
