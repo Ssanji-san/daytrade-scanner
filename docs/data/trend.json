@@ -31,39 +31,40 @@
    "exit_time": "10:35",
    "pnl": -29.92,
    "r": -1.062
+  },
+  {
+   "date": "2026-12-11",
+   "side": 1,
+   "qty": 2,
+   "entry": 642.905,
+   "stop": 639.06,
+   "risk": 3.9421428571428287,
+   "entry_id": "6696ba54-0e38-47d2-b8fd-efe374234e53",
+   "entry_time": "11:25",
+   "signal_close": 643.005,
+   "exit": 639.025,
+   "reason": "stop",
+   "exit_time": "15:30",
+   "pnl": -7.76,
+   "r": -0.984
   }
  ],
- "open": {
-  "date": "2026-12-11",
-  "side": 1,
-  "qty": 2,
-  "entry": 642.905,
-  "stop": 639.06,
-  "risk": 3.9421428571428287,
-  "entry_id": "6696ba54-0e38-47d2-b8fd-efe374234e53",
-  "entry_time": "11:25",
-  "signal_close": 643.005
- },
+ "open": null,
  "day": "2026-12-11",
  "last_check": {
-  "time": "2026-12-11 11:25:20",
-  "bar": "11:20",
-  "signal": 1,
-  "close": 643.005,
-  "upper": 638.09,
-  "lower": 627.99,
-  "sma": 638.45,
-  "er": 0.42,
-  "note": "BUY 2 with stop 639.06"
+  "time": "2026-12-11 15:30:20",
+  "bar": "15:25",
+  "signal": 0,
+  "note": "outside the 09:40-15:00 entry window"
  },
  "errors": [],
- "updated": "2026-12-11 15:20:20 ET",
- "equity": 1965.44,
+ "updated": "2026-12-11 15:30:20 ET",
+ "equity": 1963.31,
  "summary": {
-  "trades": 2,
-  "total_r": -2.045,
-  "total_pnl": -55.99,
+  "trades": 3,
+  "total_r": -3.029,
+  "total_pnl": -63.75,
   "wins": 0,
-  "losses": 2
+  "losses": 3
  }
 }
