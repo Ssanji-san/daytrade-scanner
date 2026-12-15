@@ -68,13 +68,17 @@
  "open": null,
  "day": "2026-12-15",
  "last_check": {
-  "time": "2026-12-15 09:35:20",
-  "bar": "09:30",
+  "time": "2026-12-15 09:45:20",
+  "bar": "09:40",
   "signal": 0,
-  "note": "outside the 09:40-15:00 entry window"
+  "close": 637.72,
+  "upper": 641.29,
+  "lower": 628.54,
+  "sma": 635.93,
+  "er": 0.0
  },
  "errors": [],
- "updated": "2026-12-15 09:35:20 ET",
+ "updated": "2026-12-15 09:45:21 ET",
  "equity": 1957.06,
  "summary": {
   "trades": 4,
