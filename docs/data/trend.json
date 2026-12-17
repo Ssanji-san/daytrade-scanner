@@ -95,8 +95,8 @@
  "errors": [
   "15:55 DELETE https://paper-api.alpaca.markets/v2/positions/QQQ: 403 b'{\"available\":\"0\",\"code\":40310000,\"existing_qty\":\"2\",\"held_for_orders\":\"2\",\"message\":\"insufficient qty available for order (requested: 2, available: 0)\",\"symbol\":\"QQQ\"}'"
  ],
- "updated": "2026-12-17 16:00:54 ET",
- "equity": 1984.97,
+ "updated": "2026-12-17 18:08:09 ET",
+ "equity": 1973.9,
  "summary": {
   "trades": 5,
   "total_r": -3.902,
