@@ -63,19 +63,23 @@
    "exit_time": "10:50",
    "pnl": -6.17,
    "r": -0.873
+  },
+  {
+   "date": "2026-12-17",
+   "side": 1,
+   "qty": 2,
+   "entry": 653.825,
+   "stop": 649.72,
+   "risk": 4.497314285714261,
+   "entry_id": "c2250fc9-979e-48f2-907c-57f35cce161c",
+   "entry_time": "09:40",
+   "signal_close": 654.215,
+   "exit": null,
+   "reason": "close",
+   "exit_time": "16:00"
   }
  ],
- "open": {
-  "date": "2026-12-17",
-  "side": 1,
-  "qty": 2,
-  "entry": 653.825,
-  "stop": 649.72,
-  "risk": 4.497314285714261,
-  "entry_id": "c2250fc9-979e-48f2-907c-57f35cce161c",
-  "entry_time": "09:40",
-  "signal_close": 654.215
- },
+ "open": null,
  "day": "2026-12-17",
  "last_check": {
   "time": "2026-12-17 09:40:20",
@@ -91,10 +95,10 @@
  "errors": [
   "15:55 DELETE https://paper-api.alpaca.markets/v2/positions/QQQ: 403 b'{\"available\":\"0\",\"code\":40310000,\"existing_qty\":\"2\",\"held_for_orders\":\"2\",\"message\":\"insufficient qty available for order (requested: 2, available: 0)\",\"symbol\":\"QQQ\"}'"
  ],
- "updated": "2026-12-17 16:00:20 ET",
- "equity": 1983.53,
+ "updated": "2026-12-17 16:00:54 ET",
+ "equity": 1984.97,
  "summary": {
-  "trades": 4,
+  "trades": 5,
   "total_r": -3.902,
   "total_pnl": -69.92,
   "wins": 0,
