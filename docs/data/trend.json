@@ -88,9 +88,11 @@
   "er": 0.52,
   "note": "BUY 2 with stop 649.72"
  },
- "errors": [],
- "updated": "2026-12-17 15:50:20 ET",
- "equity": 1977.53,
+ "errors": [
+  "15:55 DELETE https://paper-api.alpaca.markets/v2/positions/QQQ: 403 b'{\"available\":\"0\",\"code\":40310000,\"existing_qty\":\"2\",\"held_for_orders\":\"2\",\"message\":\"insufficient qty available for order (requested: 2, available: 0)\",\"symbol\":\"QQQ\"}'"
+ ],
+ "updated": "2026-12-17 16:00:20 ET",
+ "equity": 1983.53,
  "summary": {
   "trades": 4,
   "total_r": -3.902,
