@@ -19,3 +19,20 @@ def test_short_entry_sells_with_the_stop_above():
     p = Broker.entry_payload("QQQ", -1, 3, 601.0)
     assert p["side"] == "sell"
     assert p["stop_loss"] == {"stop_price": "601.00"}
+
+
+def test_cancel_all_also_cancels_the_attached_stop_leg():
+    """An OTO's stop leg is not a top-level open order: missing it left the
+    shares held and the 15:55 close refused (2026-12-17)."""
+    b = Broker("k", "s")
+    deleted, listing = [], [[{"id": "parent", "status": "filled",
+                              "legs": [{"id": "leg", "status": "new"}]}], []]
+
+    def call(method, url, body=None, params=None):
+        if method == "GET":
+            assert params.get("nested") == "true"
+            return listing.pop(0) if listing else []
+        deleted.append(url.rsplit("/", 1)[-1])
+    b._call = call
+    b.cancel_all("QQQ", settle=0)
+    assert "leg" in deleted

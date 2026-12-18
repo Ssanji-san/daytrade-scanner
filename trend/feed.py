@@ -47,6 +47,8 @@ def make_feed(broker, symbol):
         start = (now - dt.timedelta(days=35)).astimezone(utc)
         sip = broker.bars(symbol, start.isoformat(), sip_end.isoformat(), "sip")
         open_ = dt.datetime.combine(now.date(), dt.time(9, 30), NY).astimezone(utc)
-        iex = broker.bars(symbol, open_.isoformat(), now.astimezone(utc).isoformat(), "iex")
+        iex = []
+        if now.astimezone(utc) > open_:
+            iex = broker.bars(symbol, open_.isoformat(), now.astimezone(utc).isoformat(), "iex")
         return split(to_sessions(merge(sip, iex), now), now)
     return feed

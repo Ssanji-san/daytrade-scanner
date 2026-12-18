@@ -54,13 +54,27 @@ class Bot:
     # ---- one cycle ----
     def cycle(self, now):
         key = closed_bar_key(now)
+        hhmm = now.strftime("%H:%M")
+        market_open = "09:30" <= hhmm < "16:00"
         pos = self.broker.position(self.symbol)
         self._reconcile(pos, now)
-        if now.strftime("%H:%M") >= s.FLAT_AT:
-            if pos or self.state["open"]:
+        trade = self.state["open"]
+        if market_open and pos and trade and (
+                trade["date"] != now.date().isoformat() or trade.get("stop") is None):
+            # not a position this day's rules opened, or one with no stop:
+            # never carry it, sell at the first chance
+            self.flatten(now, reason="leftover")
+            return
+        if hhmm >= s.FLAT_AT:
+            if market_open and (pos or trade):
                 self.flatten(now)
             return
-        if pos or self.state["open"]:
+        if pos or trade:
+            self.state["last_check"] = {
+                "time": now.strftime("%Y-%m-%d %H:%M:%S"), "bar": key, "signal": 0,
+                "note": f"holding {'long' if trade and trade['side'] > 0 else 'short'}"
+                        f" {trade['qty'] if trade else ''}, stop "
+                        f"{trade.get('stop') if trade else '?'}"}
             return
         self._check(now, key)
 
@@ -77,8 +91,9 @@ class Bot:
             qty = float(pos["qty"])
             stop = None
             for o in self.broker.open_orders(self.symbol):
-                if o.get("stop_price"):
-                    stop = float(o["stop_price"])
+                for x in [o] + list(o.get("legs") or []):
+                    if x.get("stop_price") and x.get("status") not in ("filled", "canceled", "expired"):
+                        stop = float(x["stop_price"])
             entry = float(pos["avg_entry_price"])
             self.state["open"] = {
                 "date": now.date().isoformat(), "side": 1 if qty > 0 else -1,
@@ -141,10 +156,26 @@ class Bot:
             "entry_time": now.strftime("%H:%M"), "signal_close": close}
         check["note"] = f"{'BUY' if side > 0 else 'SHORT'} {qty} with stop {stop:.2f}"
 
-    def flatten(self, now):
-        self.broker.cancel_all(self.symbol)
+    def flatten(self, now, reason="close", attempts=6):
+        """Cancel the stop (legs included), then sell at market. Alpaca refuses
+        the sell until the cancel has gone through, so it is retried; the
+        trade is journaled only once the sell has filled."""
+        order = None
+        for _ in range(attempts):
+            if not self.broker.position(self.symbol):
+                break
+            self.broker.cancel_all(self.symbol)
+            try:
+                order = self.broker.close(self.symbol)
+                break
+            except RuntimeError as e:
+                last = str(e)
+                self.sleep(3)
+        else:
+            self.state.setdefault("errors", []).append(
+                f"{now:%H:%M} could not close {self.symbol}: {last}"[:300])
+            return False
         exit_ = None
-        order = self.broker.close(self.symbol) if self.broker.position(self.symbol) else None
         for _ in range(15):
             if not order:
                 break
@@ -154,7 +185,8 @@ class Bot:
             self.sleep(1)
             order = self.broker.order(order["id"])
         if self.state["open"]:
-            self._close_trade(self.state["open"], exit_, "close", now)
+            self._close_trade(self.state["open"], exit_, reason, now)
+        return True
 
     def _close_trade(self, trade, exit_, reason, now):
         trade.update(exit=exit_, reason=reason, exit_time=now.strftime("%H:%M"))
