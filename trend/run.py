@@ -29,6 +29,12 @@ def next_wake(now):
     return wake if wake > now else wake + dt.timedelta(minutes=5)
 
 
+def in_close_out_window(hhmm):
+    """The safety net sells only 15:50-16:00 ET; after the close a market sell
+    would sit queued for the next open."""
+    return "15:50" <= hhmm < "16:00"
+
+
 def summary(state):
     done = [t for t in state.get("trades", []) if t.get("r") is not None]
     return {"trades": len(state.get("trades", [])),
@@ -76,6 +82,11 @@ def main():
                                         "daytrading_buying_power", "multiplier",
                                         "shorting_enabled", "pattern_day_trader")})
         print("position:", broker.position(SYMBOL), "open orders:", broker.open_orders(SYMBOL))
+        for o in broker.closed_orders(SYMBOL):
+            for x in [o] + list(o.get("legs") or []):
+                if x.get("filled_at"):
+                    print(f"filled: {x['filled_at']} {x['side']} {x['filled_qty']} "
+                          f"@ {x['filled_avg_price']} ({x['type']})")
         now = dt.datetime.now(NY)
         history, today = bot.feed(now)
         print(f"history sessions: {len(history)}, today candles: {len(today)}")
@@ -93,8 +104,8 @@ def main():
         return
     if args.close_out:
         now = dt.datetime.now(NY)
-        if now.strftime("%H:%M") >= "15:50" and (broker.position(SYMBOL) or state.get("open")
-                                                 or broker.open_orders(SYMBOL)):
+        if in_close_out_window(now.strftime("%H:%M")) and (
+                broker.position(SYMBOL) or state.get("open") or broker.open_orders(SYMBOL)):
             print("[trend] close-out: closing what is still open")
             bot.flatten(now)
         save(state, broker)
@@ -116,6 +127,9 @@ def main():
         save(state, broker)
         if now.strftime("%H:%M") >= s.FLAT_AT and not state.get("open"):
             break
+        if now.strftime("%H:%M") >= s.FLAT_AT and state.get("open"):
+            time.sleep(20)          # the close did not go through: try again soon
+            continue
         time.sleep(max(1.0, (next_wake(dt.datetime.now(NY)) - dt.datetime.now(NY)).total_seconds()))
     save(state, broker)
     print(f"[trend] done: {summary(state)}")

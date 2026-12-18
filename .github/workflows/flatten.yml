@@ -1,11 +1,10 @@
 name: flatten
 
 # Safety net after the session: from 15:50 ET, closes any QQQ position or
-# order the trend bot left behind. Two crons cover daylight saving time.
+# order the trend bot left behind.
+# cron-job.org dispatches it at 15:52 ET; GitHub's schedule ran hours late.
+# It acts only 15:50-16:00 ET (see trend.run.in_close_out_window).
 on:
-  schedule:
-    - cron: "52 19 * * 1-5"
-    - cron: "52 20 * * 1-5"
   workflow_dispatch:
 
 concurrency: trading-session

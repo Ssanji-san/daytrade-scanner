@@ -1,13 +1,13 @@
 name: trading-session
 
 # The QQQ trend bot (see README). cron-job.org dispatches this at 07:30 ET;
-# the schedule below is a backup. Two jobs because GitHub stops a job after
+Two jobs because GitHub stops a job after
 # six hours: the morning job runs to 12:30, the afternoon job to the 15:55
 # close-out. Stops are broker orders, so the handover leaves nothing exposed.
 
 on:
-  schedule:
-    - cron: "15 13 * * 1-5"
+  # cron-job.org only. GitHub's own schedule fired hours late (06:32, 10:48,
+  # 18:25 UTC) and queued sessions on top of the real one.
   workflow_dispatch:
 
 concurrency: trading-session
@@ -78,7 +78,7 @@ jobs:
         run: |
           git config user.name "trade-bot"
           git config user.email "actions@github.com"
-          python -u -m trend.run --until 15:58 &
+          python -u -m trend.run --until 15:59 &
           PID=$!
           LAST=$(date +%s)
           while kill -0 $PID 2>/dev/null; do

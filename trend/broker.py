@@ -65,8 +65,27 @@ class Broker:
         return self._call("GET", self.base + f"/v2/positions/{symbol}")
 
     def open_orders(self, symbol):
+        """Open orders on a symbol, each with its attached legs (nested)."""
         return self._call("GET", self.base + "/v2/orders",
-                          params={"status": "open", "symbols": symbol}) or []
+                          params={"status": "open", "symbols": symbol,
+                                  "nested": "true"}) or []
+
+    @staticmethod
+    def working(orders):
+        """Every still-working order and leg. An OTO's stop leg only shows up
+        nested under its (filled) parent, and it holds the shares."""
+        done = {"filled", "canceled", "expired", "rejected", "replaced"}
+        out = []
+        for o in orders or []:
+            for x in [o] + list(o.get("legs") or []):
+                if x.get("status") not in done:
+                    out.append(x)
+        return out
+
+    def closed_orders(self, symbol, limit=10):
+        return self._call("GET", self.base + "/v2/orders",
+                          params={"status": "closed", "symbols": symbol,
+                                  "limit": limit, "nested": "true"}) or []
 
     def order(self, order_id):
         return self._call("GET", self.base + f"/v2/orders/{order_id}",
@@ -77,13 +96,13 @@ class Broker:
                           self.entry_payload(symbol, side, qty, stop))
 
     def cancel_all(self, symbol, settle=10.0):
-        for o in self.open_orders(symbol):
+        for o in self.working(self.open_orders(symbol)):
             try:
                 self._call("DELETE", self.base + f"/v2/orders/{o['id']}")
             except RuntimeError:
                 pass   # already filled or cancelled
         end = time.time() + settle
-        while self.open_orders(symbol) and time.time() < end:
+        while settle and self.working(self.open_orders(symbol)) and time.time() < end:
             time.sleep(0.5)
 
     def close(self, symbol):

@@ -44,3 +44,15 @@ def test_history_is_the_last_14_full_sessions_before_today():
     assert len(history) == 14
     assert all(len(h) == 78 for h in history)
     assert list(today) == ["09:30"]
+
+
+def test_before_the_open_no_iex_request_is_made():
+    """start after end made Alpaca answer 400 (diagnose, 2026-12-18 09:01)."""
+    calls = []
+
+    class B:
+        def bars(self, symbol, start, end, feed_name):
+            calls.append((feed_name, start, end))
+            return []
+    feed.make_feed(B(), "QQQ")(dt.datetime(2026, 12, 18, 9, 1, tzinfo=NY))
+    assert all(f == "sip" for f, _, _ in calls)

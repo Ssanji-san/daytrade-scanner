@@ -156,11 +156,14 @@ def test_a_stop_fill_is_journaled_when_the_position_disappears():
 def test_a_broker_position_the_state_does_not_know_is_adopted():
     b = FakeBroker()
     b.pos = {"qty": "-5", "avg_entry_price": "600"}
+    b.open_orders = lambda s: [{"status": "filled", "legs": [
+        {"status": "new", "stop_price": "602.00"}]}]
     t = bot(b)
     t.cycle(et(10, 5))
     assert b.entries == []
     assert t.state["open"]["side"] == -1
     assert t.state["open"]["qty"] == 5
+    assert t.state["open"]["stop"] == 602.0
 
 
 def test_every_check_is_logged_for_the_status_page():
@@ -195,3 +198,82 @@ def test_size_shrinks_with_the_account_below_2000():
 def test_buying_power_is_also_counted_on_the_2000_base():
     # at $600 a share: 4 x $2,000 x 0.9 / 600 = 12, however rich the account
     assert sized(7800, feed=feed_until("10:00")) == 12
+
+
+class StickyBroker(FakeBroker):
+    """Refuses the close while the stop leg still holds the shares."""
+    def __init__(self, refusals, **kw):
+        super().__init__(**kw)
+        self.refusals = refusals
+
+    def close(self, symbol):
+        if self.refusals:
+            self.refusals -= 1
+            raise RuntimeError("403 insufficient qty available (held_for_orders)")
+        return super().close(symbol)
+
+
+def opened(broker, key="10:00"):
+    t = bot(broker, key=key)
+    t.cycle(et(10, 5))
+    t.sig = lambda *a: 0
+    return t
+
+
+def test_a_refused_close_is_retried_until_it_goes_through():
+    b = StickyBroker(refusals=2)
+    t = opened(b)
+    t.feed = feed_until("15:50")
+    t.cycle(et(15, 55))
+    assert b.pos is None
+    (trade,) = t.state["trades"]
+    assert trade["exit"] == pytest.approx(603.10)
+
+
+def test_a_close_that_never_goes_through_keeps_the_trade_open():
+    b = StickyBroker(refusals=99)
+    t = opened(b)
+    t.feed = feed_until("15:50")
+    t.cycle(et(15, 55))
+    assert t.state["trades"] == []
+    assert t.state["open"] is not None
+    assert any("could not close" in e for e in t.state.get("errors", []))
+
+
+def test_a_position_left_from_yesterday_is_sold_at_the_open():
+    b = FakeBroker()
+    b.pos = {"qty": "2", "avg_entry_price": "600"}
+    t = bot(b, side=0)
+    t.state["open"] = {"date": "2026-12-07", "side": 1, "qty": 2, "entry": 600.0,
+                       "stop": 598.0, "risk": 2.0, "entry_id": None, "entry_time": "09:40"}
+    t.cycle(et(9, 30, 20))
+    assert b.closed == 1
+    (trade,) = t.state["trades"]
+    assert trade["reason"] == "leftover"
+    assert trade["exit"] == pytest.approx(603.10)
+
+
+def test_nothing_is_sold_before_the_market_opens():
+    b = FakeBroker()
+    b.pos = {"qty": "2", "avg_entry_price": "600"}
+    t = bot(b, side=0)
+    t.cycle(et(8, 0))
+    assert b.closed == 0
+
+
+def test_a_position_with_no_known_stop_is_closed_rather_than_held():
+    b = FakeBroker()
+    b.pos = {"qty": "2", "avg_entry_price": "600"}
+    t = bot(b, side=0)
+    t.cycle(et(10, 5))
+    assert b.closed == 1
+    assert t.state["trades"][0]["reason"] == "leftover"
+
+
+def test_while_holding_the_status_says_so():
+    b = FakeBroker()
+    t = opened(b)
+    t.feed = feed_until("10:05")
+    t.cycle(et(10, 10))
+    assert t.state["last_check"]["bar"] == "10:05"
+    assert "holding" in t.state["last_check"]["note"]
