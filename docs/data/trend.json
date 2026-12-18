@@ -106,19 +106,14 @@
  },
  "day": "2026-12-18",
  "last_check": {
-  "time": "2026-12-18 11:15:20",
-  "bar": "11:10",
-  "signal": 1,
-  "close": 673.52,
-  "upper": 672.31,
-  "lower": 660.09,
-  "sma": 669.47,
-  "er": 0.51,
-  "note": "BUY 2 with stop 670.30"
+  "time": "2026-12-18 12:40:20",
+  "bar": "12:35",
+  "signal": 0,
+  "note": "holding long 2, stop 670.3"
  },
  "errors": [],
- "updated": "2026-12-18 12:30:20 ET",
- "equity": 1984.77,
+ "updated": "2026-12-18 12:40:20 ET",
+ "equity": 1983.22,
  "summary": {
   "trades": 6,
   "total_r": -3.902,
