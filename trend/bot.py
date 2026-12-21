@@ -16,6 +16,7 @@ RISK_PCT = 0.02     # share of the trading base risked per trade (user, 2026-12-
 BASE_CAPITAL = 2000.0   # size as if the account were at most this (user, 2026-12-07):
                         # gains do not grow the trades; losses do shrink them
 MARGIN = 4.0            # buying power per dollar of base
+DEAD = ("canceled", "expired", "rejected")      # an order that will never fill
 
 
 def closed_bar_key(now):
@@ -83,10 +84,15 @@ class Bot:
         if trade and trade.get("entry") is None and trade.get("entry_id"):
             trade["entry"] = _fill(self.broker.order(trade["entry_id"]))
         if trade and not pos:
-            exit_ = None
-            if trade.get("entry_id"):
-                exit_ = _leg_fill(self.broker.order(trade["entry_id"]))
-            self._close_trade(trade, exit_, "stop", now)
+            exit_, reason = None, "stop"
+            if trade.get("exit_id"):        # our own sell, sent in an earlier cycle
+                exit_ = _fill(self._await_fill(self.broker.order(trade["exit_id"])))
+                reason = trade.get("exit_reason") or "close"
+            if exit_ is None and trade.get("entry_id"):
+                leg = _leg_fill(self.broker.order(trade["entry_id"]))
+                if leg is not None:
+                    exit_, reason = leg, "stop"
+            self._close_trade(trade, exit_, reason, now)
         elif pos and not trade:
             qty = float(pos["qty"])
             stop = None
@@ -158,8 +164,18 @@ class Bot:
 
     def flatten(self, now, reason="close", attempts=6):
         """Cancel the stop (legs included), then sell at market. Alpaca refuses
-        the sell until the cancel has gone through, so it is retried; the
-        trade is journaled only once the sell has filled."""
+        the sell until the cancel has gone through, so it is retried. The sell
+        is remembered on the trade, so a slow fill is waited for in the next
+        cycle rather than sold twice; only a filled sell is journaled."""
+        trade = self.state["open"]
+        if trade and trade.get("exit_id"):
+            order = self._await_fill(self.broker.order(trade["exit_id"]))
+            if _fill(order):
+                self._close_trade(trade, _fill(order), trade.get("exit_reason") or reason, now)
+                return True
+            if order.get("status") not in DEAD:
+                return False
+            trade["exit_id"] = None         # it will never fill: sell again
         order = None
         for _ in range(attempts):
             if not self.broker.position(self.symbol):
@@ -175,18 +191,26 @@ class Bot:
             self.state.setdefault("errors", []).append(
                 f"{now:%H:%M} could not close {self.symbol}: {last}"[:300])
             return False
-        exit_ = None
-        for _ in range(15):
-            if not order:
-                break
-            exit_ = _fill(order)
-            if exit_:
+        if order is None:                   # the position went away by itself
+            self._reconcile(None, now)
+            return True
+        if trade:
+            trade["exit_id"], trade["exit_reason"] = order["id"], reason
+        order = self._await_fill(order)
+        if not _fill(order):
+            return False
+        if trade:
+            self._close_trade(trade, _fill(order), reason, now)
+        return True
+
+    def _await_fill(self, order, tries=60):
+        """Poll an order once a second until it fills, dies, or time is up."""
+        for _ in range(tries):
+            if _fill(order) or order.get("status") in DEAD:
                 break
             self.sleep(1)
             order = self.broker.order(order["id"])
-        if self.state["open"]:
-            self._close_trade(self.state["open"], exit_, reason, now)
-        return True
+        return order
 
     def _close_trade(self, trade, exit_, reason, now):
         trade.update(exit=exit_, reason=reason, exit_time=now.strftime("%H:%M"))

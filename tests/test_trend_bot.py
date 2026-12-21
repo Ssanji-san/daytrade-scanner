@@ -277,3 +277,79 @@ def test_while_holding_the_status_says_so():
     t.cycle(et(10, 10))
     assert t.state["last_check"]["bar"] == "10:05"
     assert "holding" in t.state["last_check"]["note"]
+
+
+class SlowFillBroker(FakeBroker):
+    """The market sell is accepted, but fills only after `polls` look-ups
+    (43 seconds on 2026-12-18)."""
+    def __init__(self, polls, **kw):
+        super().__init__(**kw)
+        self.polls = polls
+
+    def close(self, symbol):
+        self.closed += 1
+        self.orders["c1"] = {"id": "c1", "status": "new", "filled_avg_price": None}
+        return self.orders["c1"]
+
+    def order(self, oid):
+        if oid == "c1":
+            self.polls -= 1
+            if self.polls <= 0:
+                self.pos = None
+                self.orders["c1"] = {"id": "c1", "status": "filled",
+                                     "filled_avg_price": "603.10"}
+        return self.orders[oid]
+
+
+def test_a_sell_that_takes_a_while_to_fill_still_gets_its_price():
+    b = SlowFillBroker(polls=45)
+    t = opened(b)
+    t.cycle(et(15, 55))
+    (trade,) = t.state["trades"]
+    assert trade["exit"] == pytest.approx(603.10)
+    assert trade["reason"] == "close"
+
+
+def test_an_unfilled_sell_is_not_journaled_nor_sent_twice():
+    b = SlowFillBroker(polls=100)
+    t = opened(b)
+    t.cycle(et(15, 55))
+    assert t.state["trades"] == [] and t.state["open"]
+    cancelled = b.cancelled
+    t.cycle(et(15, 57))
+    assert b.closed == 1 and b.cancelled == cancelled
+    assert t.state["trades"][0]["exit"] == pytest.approx(603.10)
+    assert t.state["trades"][0]["reason"] == "close"
+
+
+def test_a_sell_that_filled_between_cycles_uses_the_sell_price():
+    b = SlowFillBroker(polls=100)
+    t = opened(b)
+    t.cycle(et(15, 55))
+    b.polls = 0
+    b.order("c1")
+    t.cycle(et(15, 57))
+    assert t.state["trades"][0]["exit"] == pytest.approx(603.10)
+    assert t.state["trades"][0]["reason"] == "close"
+
+
+def test_a_full_short_trade_from_entry_to_the_close():
+    b = FakeBroker()
+    t = bot(b, side=-1)
+    t.cycle(et(10, 5))
+    assert b.pos["qty"] == "-10"
+    t.cycle(et(15, 55))
+    (trade,) = t.state["trades"]
+    assert trade["side"] == -1
+    assert trade["pnl"] == pytest.approx(-30.0)     # sold 600.10, bought back 603.10
+    assert trade["r"] == pytest.approx(-1.5)
+
+
+def test_a_rejected_sell_is_sent_again():
+    b = SlowFillBroker(polls=100)
+    t = opened(b)
+    t.cycle(et(15, 55))
+    b.orders["c1"] = {"id": "c1", "status": "rejected", "filled_avg_price": None}
+    b.order = lambda oid: b.orders[oid]
+    t.cycle(et(15, 57))
+    assert b.closed == 2
