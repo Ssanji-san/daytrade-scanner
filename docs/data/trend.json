@@ -74,23 +74,12 @@
    "entry_id": "c2250fc9-979e-48f2-907c-57f35cce161c",
    "entry_time": "09:40",
    "signal_close": 654.215,
-   "exit": null,
-   "reason": "close",
-   "exit_time": "16:00"
-  },
-  {
-   "date": "2026-12-18",
-   "side": 1,
-   "qty": 2,
-   "entry": 653.825,
-   "stop": null,
-   "risk": null,
-   "entry_id": null,
-   "entry_time": "07:30",
-   "adopted": true,
-   "exit": null,
-   "reason": "stop",
-   "exit_time": "09:35"
+   "exit": 664.735,
+   "reason": "leftover",
+   "exit_time": "09:33",
+   "pnl": 21.82,
+   "r": 2.426,
+   "exit_date": "2026-12-18"
   },
   {
    "date": "2026-12-18",
@@ -102,9 +91,11 @@
    "entry_id": "30aa8f4a-1d99-4a53-921c-625fd0c92d06",
    "entry_time": "11:15",
    "signal_close": 673.52,
-   "exit": null,
+   "exit": 676.925,
    "reason": "close",
-   "exit_time": "15:55"
+   "exit_time": "15:55",
+   "pnl": 6.93,
+   "r": 1.076
   }
  ],
  "open": null,
@@ -119,10 +110,10 @@
  "updated": "2026-12-18 15:56:26 ET",
  "equity": 1985.8,
  "summary": {
-  "trades": 7,
-  "total_r": -3.902,
-  "total_pnl": -69.92,
-  "wins": 0,
+  "trades": 6,
+  "total_r": -0.4,
+  "total_pnl": -41.17,
+  "wins": 2,
   "losses": 4
  }
 }
