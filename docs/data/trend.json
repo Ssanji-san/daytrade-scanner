@@ -101,13 +101,17 @@
  "open": null,
  "day": "2026-12-23",
  "last_check": {
-  "time": "2026-12-23 09:30:20",
-  "bar": "09:25",
+  "time": "2026-12-23 09:40:20",
+  "bar": "09:35",
   "signal": 0,
-  "note": "outside the 09:40-15:00 entry window"
+  "close": 668.56,
+  "upper": 672.19,
+  "lower": 665.26,
+  "sma": 667.64,
+  "er": 0.13
  },
  "errors": [],
- "updated": "2026-12-23 09:30:20 ET",
+ "updated": "2026-12-23 09:40:21 ET",
  "equity": 1985.73,
  "summary": {
   "trades": 6,
