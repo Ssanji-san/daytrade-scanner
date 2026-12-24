@@ -114,21 +114,27 @@
    "r": -0.747
   }
  ],
- "open": null,
+ "open": {
+  "date": "2026-12-24",
+  "side": 1,
+  "qty": 2,
+  "entry": 683.05,
+  "stop": 680.83,
+  "risk": 2.33668571428575,
+  "entry_id": "49114eab-5218-491a-8830-6eaf8b2567f3",
+  "entry_time": "10:15",
+  "signal_close": 683.17
+ },
  "day": "2026-12-24",
  "last_check": {
-  "time": "2026-12-24 10:10:20",
-  "bar": "10:05",
+  "time": "2026-12-24 10:20:20",
+  "bar": "10:15",
   "signal": 0,
-  "close": 682.555,
-  "upper": 683.25,
-  "lower": 673.04,
-  "sma": 678.99,
-  "er": 0.73
+  "note": "holding long 2, stop 680.83"
  },
  "errors": [],
- "updated": "2026-12-24 10:10:21 ET",
- "equity": 1982.26,
+ "updated": "2026-12-24 10:20:20 ET",
+ "equity": 1980.19,
  "summary": {
   "trades": 7,
   "total_r": -1.147,
