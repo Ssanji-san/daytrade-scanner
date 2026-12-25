@@ -133,13 +133,13 @@
  "open": null,
  "day": "2026-12-25",
  "last_check": {
-  "time": "2026-12-25 11:10:20",
-  "bar": "11:05",
+  "time": "2026-12-25 11:20:20",
+  "bar": "11:15",
   "signal": 0,
-  "note": "no 11:05 candle yet"
+  "note": "no 11:15 candle yet"
  },
  "errors": [],
- "updated": "2026-12-25 11:10:23 ET",
+ "updated": "2026-12-25 11:20:21 ET",
  "equity": 1977.7,
  "summary": {
   "trades": 8,
