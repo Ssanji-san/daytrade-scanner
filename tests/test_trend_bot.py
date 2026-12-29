@@ -353,3 +353,48 @@ def test_a_rejected_sell_is_sent_again():
     b.order = lambda oid: b.orders[oid]
     t.cycle(et(15, 57))
     assert b.closed == 2
+
+
+# ---- short days: the market closes at 13:00 (2026-12-24, 2027-11-26)
+def short_day(broker, side=1, key="10:00"):
+    return Bot(broker, feed_until(key), state={}, risk_dollars=20, close_at="13:00",
+               sig=lambda bars, end, up, lo: side, sleep=lambda s: None)
+
+
+def test_a_short_day_sells_five_minutes_before_the_early_close():
+    b = FakeBroker()
+    t = short_day(b)
+    t.cycle(et(10, 5))
+    t.cycle(et(12, 50))
+    assert b.closed == 0
+    t.cycle(et(12, 55))
+    assert b.closed == 1 and t.state["open"] is None
+    assert t.state["trades"][0]["reason"] == "close"
+
+
+def test_a_short_day_takes_no_entry_in_its_last_hour():
+    b = FakeBroker()
+    short_day(b, key="11:55").cycle(et(12, 0))
+    assert len(b.entries) == 1              # like 15:00 on a normal day
+    b = FakeBroker()
+    short_day(b, key="12:00").cycle(et(12, 5))
+    assert b.entries == []
+
+
+def test_nothing_is_sent_after_the_early_close():
+    """A market sell after the close only queues for the next open."""
+    b = FakeBroker()
+    t = short_day(b)
+    t.cycle(et(10, 5))
+    t.cycle(et(13, 0))
+    assert b.closed == 0 and t.state["open"]
+
+
+def test_a_normal_day_still_closes_at_1555():
+    b = FakeBroker()
+    t = bot(b)
+    t.cycle(et(10, 5))
+    t.cycle(et(15, 50))
+    assert b.closed == 0
+    t.cycle(et(15, 55))
+    assert b.closed == 1

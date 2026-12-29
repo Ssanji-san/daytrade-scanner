@@ -36,3 +36,19 @@ def test_cancel_all_also_cancels_the_attached_stop_leg():
     b._call = call
     b.cancel_all("QQQ", settle=0)
     assert "leg" in deleted
+
+
+def calendar(answer):
+    b = Broker("k", "s")
+    b._call = lambda method, url, body=None, params=None: answer
+    return b
+
+
+def test_a_short_day_reports_its_early_close():
+    b = calendar([{"date": "2027-11-26", "open": "09:30", "close": "13:00"}])
+    assert b.market_close("2027-11-26") == "13:00"
+
+
+@pytest.mark.parametrize("answer", [[], None, [{"date": "2026-12-28", "close": "16:00"}]])
+def test_a_holiday_has_no_close(answer):
+    assert calendar(answer).market_close("2026-12-25") is None

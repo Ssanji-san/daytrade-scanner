@@ -61,6 +61,13 @@ class Broker:
     def account(self):
         return self._call("GET", self.base + "/v2/account")
 
+    def market_close(self, day):
+        """The day's closing time, "16:00" or "13:00" on a short day; None
+        when the market is closed. `day` is YYYY-MM-DD."""
+        rows = self._call("GET", self.base + "/v2/calendar",
+                          params={"start": day, "end": day}) or []
+        return next((r["close"] for r in rows if r.get("date") == day), None)
+
     def position(self, symbol):
         return self._call("GET", self.base + f"/v2/positions/{symbol}")
 
