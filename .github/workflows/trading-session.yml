@@ -93,6 +93,14 @@ jobs:
             fi
           done
           wait $PID
+      # Whatever ended the step above (a crash, a cancel, the normal close):
+      # never go offline holding shares. Does nothing when nothing is held.
+      - name: Sell anything still held
+        if: always()
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+        run: python -u -m trend.run --sell-now
       - name: Commit
         if: always()
         run: |

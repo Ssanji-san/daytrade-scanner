@@ -13,8 +13,7 @@ import time
 import traceback
 from zoneinfo import ZoneInfo
 
-from . import signals as s
-from .bot import Bot, SYMBOL
+from .bot import Bot, SYMBOL, minutes_before
 from .broker import Broker
 from .feed import make_feed
 
@@ -29,10 +28,41 @@ def next_wake(now):
     return wake if wake > now else wake + dt.timedelta(minutes=5)
 
 
-def in_close_out_window(hhmm):
-    """The safety net sells only 15:50-16:00 ET; after the close a market sell
-    would sit queued for the next open."""
-    return "15:50" <= hhmm < "16:00"
+def in_close_out_window(hhmm, close_at="16:00"):
+    """The safety net sells only in the last ten minutes; after the close a
+    market sell would sit queued for the next open."""
+    return minutes_before(close_at, 10) <= hhmm < close_at
+
+
+def closing_time(broker, day, state):
+    """Today's close from Alpaca's calendar; None on a holiday."""
+    try:
+        return broker.market_close(day)
+    except RuntimeError as e:
+        state.setdefault("errors", []).append(f"no calendar, assuming 16:00: {e}"[:300])
+        return "16:00"
+
+
+def end_of_run(until, close_at):
+    return min(until, minutes_before(close_at, 1))
+
+
+def sell_now(bot, close_at, clock=lambda: dt.datetime.now(NY), sleep=time.sleep, tries=15):
+    """The bot is going offline: sell whatever it still holds, while the
+    market is open. True when nothing is held any more."""
+    for _ in range(tries):
+        held = bot.broker.position(bot.symbol) or bot.state.get("open")
+        if not held and not bot.broker.open_orders(bot.symbol):
+            return True
+        now = clock()
+        if not close_at or not "09:30" <= now.strftime("%H:%M") < close_at:
+            return False
+        print("[trend] going offline: selling what is still held", flush=True)
+        if not held:
+            bot.broker.cancel_all(bot.symbol)       # an entry that has not filled yet
+        elif not bot.flatten(now, reason="offline"):
+            sleep(20)
+    return False
 
 
 def summary(state):
@@ -67,6 +97,8 @@ def main():
     ap.add_argument("--until", default="15:58", help="ET time to stop this run")
     ap.add_argument("--close-out", action="store_true",
                     help="safety net: after 15:50 ET close anything still open")
+    ap.add_argument("--sell-now", action="store_true",
+                    help="the bot is going offline: sell what it still holds")
     ap.add_argument("--check", action="store_true",
                     help="read-only: account, data and the latest signal check; no orders")
     args = ap.parse_args()
@@ -75,9 +107,11 @@ def main():
     today = dt.datetime.now(NY).date().isoformat()
     if state.get("day") != today:
         state.update(day=today, last_check=None, errors=[])
-    bot = Bot(broker, make_feed(broker, SYMBOL), state)
+    close_at = closing_time(broker, today, state)
+    bot = Bot(broker, make_feed(broker, SYMBOL), state, close_at=close_at or "16:00")
     if args.check:
         acct = broker.account()
+        print("market closes today at:", close_at or "closed all day")
         print({k: acct.get(k) for k in ("status", "equity", "buying_power",
                                         "daytrading_buying_power", "multiplier",
                                         "shorting_enabled", "pattern_day_trader")})
@@ -104,16 +138,28 @@ def main():
         return
     if args.close_out:
         now = dt.datetime.now(NY)
-        if in_close_out_window(now.strftime("%H:%M")) and (
+        if close_at and in_close_out_window(now.strftime("%H:%M"), close_at) and (
                 broker.position(SYMBOL) or state.get("open") or broker.open_orders(SYMBOL)):
             print("[trend] close-out: closing what is still open")
             bot.flatten(now)
         save(state, broker)
         return
-    print(f"[trend] {today}: running until {args.until} ET, open={state.get('open')}")
+    if args.sell_now:
+        if not sell_now(bot, close_at):
+            state.setdefault("errors", []).append("went offline with shares still held")
+        save(state, broker)
+        return
+    if not close_at:
+        state["last_check"] = {"note": "market closed today"}
+        save(state, broker)
+        print(f"[trend] {today}: market closed today")
+        return
+    until = end_of_run(args.until, close_at)
+    print(f"[trend] {today}: market closes {close_at}, running until {until} ET, "
+          f"open={state.get('open')}")
     while True:
         now = dt.datetime.now(NY)
-        if now.strftime("%H:%M") >= args.until or now.weekday() >= 5:
+        if now.strftime("%H:%M") >= until or now.weekday() >= 5:
             break
         try:
             bot.cycle(now)
@@ -125,9 +171,9 @@ def main():
             traceback.print_exc()
             state.setdefault("errors", []).append(f"{now:%H:%M} {e}"[:300])
         save(state, broker)
-        if now.strftime("%H:%M") >= s.FLAT_AT and not state.get("open"):
+        if now.strftime("%H:%M") >= bot.flat_at and not state.get("open"):
             break
-        if now.strftime("%H:%M") >= s.FLAT_AT and state.get("open"):
+        if now.strftime("%H:%M") >= bot.flat_at and state.get("open"):
             time.sleep(20)          # the close did not go through: try again soon
             continue
         time.sleep(max(1.0, (next_wake(dt.datetime.now(NY)) - dt.datetime.now(NY)).total_seconds()))

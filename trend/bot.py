@@ -26,6 +26,12 @@ def closed_bar_key(now):
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
+def minutes_before(hhmm, n):
+    h, m = map(int, hhmm.split(":"))
+    m = h * 60 + m - n
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
 def _fill(order):
     """Average fill price of the order itself, or None."""
     if order and order.get("status") == "filled" and order.get("filled_avg_price"):
@@ -43,11 +49,16 @@ def _leg_fill(order):
 
 class Bot:
     def __init__(self, broker, feed, state, risk_pct=RISK_PCT, risk_dollars=None,
-                 sig=s.signal, sleep=None, symbol=SYMBOL):
+                 sig=s.signal, sleep=None, symbol=SYMBOL, close_at="16:00"):
         self.broker, self.feed, self.state = broker, feed, state
         # risk per trade: a share of the account (grows with it), or fixed dollars
         self.risk_pct, self.risk_dollars = risk_pct, risk_dollars
         self.sig, self.symbol = sig, symbol
+        # 16:00, or 13:00 on a short day: the last entry (an hour before) and
+        # the close-out (five minutes before) move with it
+        self.close_at = close_at
+        self.flat_at = minutes_before(close_at, 5)
+        self.last_signal = minutes_before(close_at, 65)
         self.sleep = sleep or __import__("time").sleep
         state.setdefault("trades", [])
         state.setdefault("open", None)
@@ -56,7 +67,7 @@ class Bot:
     def cycle(self, now):
         key = closed_bar_key(now)
         hhmm = now.strftime("%H:%M")
-        market_open = "09:30" <= hhmm < "16:00"
+        market_open = "09:30" <= hhmm < self.close_at
         pos = self.broker.position(self.symbol)
         self._reconcile(pos, now)
         trade = self.state["open"]
@@ -66,7 +77,7 @@ class Bot:
             # never carry it, sell at the first chance
             self.flatten(now, reason="leftover")
             return
-        if hhmm >= s.FLAT_AT:
+        if hhmm >= self.flat_at:
             if market_open and (pos or trade):
                 self.flatten(now)
             return
@@ -110,8 +121,8 @@ class Bot:
     def _check(self, now, key):
         check = {"time": now.strftime("%Y-%m-%d %H:%M:%S"), "bar": key, "signal": 0}
         self.state["last_check"] = check
-        if not s.in_entry_window(key):
-            check["note"] = "outside the 09:40-15:00 entry window"
+        if not s.in_entry_window(key) or key > self.last_signal:
+            check["note"] = f"outside the 09:40-{minutes_before(self.close_at, 60)} entry window"
             return
         history, today = self.feed(now)
         keys = sorted(k for k in today if k <= key)
