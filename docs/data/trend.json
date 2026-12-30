@@ -159,14 +159,14 @@
  },
  "day": "2026-12-30",
  "last_check": {
-  "time": "2026-12-30 14:40:20",
-  "bar": "14:35",
+  "time": "2026-12-30 14:50:20",
+  "bar": "14:45",
   "signal": 0,
   "note": "holding short 10, stop 668.73"
  },
  "errors": [],
- "updated": "2026-12-30 14:40:20 ET",
- "equity": 5000.75,
+ "updated": "2026-12-30 14:50:20 ET",
+ "equity": 4988.25,
  "summary": {
   "trades": 9,
   "total_r": -3.148,
