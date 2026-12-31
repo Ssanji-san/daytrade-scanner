@@ -160,19 +160,27 @@
    "exit_time": "15:25",
    "pnl": -16.15,
    "r": -1.132
+  },
+  {
+   "date": "2026-12-31",
+   "side": -1,
+   "qty": 10,
+   "entry": 660.895,
+   "stop": 663.54,
+   "risk": 2.58654285714288,
+   "entry_id": "bd96038b-eee6-44cd-ac1b-4731c0564a77",
+   "entry_time": "11:05",
+   "signal_close": 660.95,
+   "exit_id": "57b714db-2ec5-4eac-8cb8-b737d7b412b5",
+   "exit_reason": "close",
+   "exit": 662.230001,
+   "reason": "close",
+   "exit_time": "15:55",
+   "pnl": -13.35,
+   "r": -0.516
   }
  ],
- "open": {
-  "date": "2026-12-31",
-  "side": -1,
-  "qty": 10,
-  "entry": 660.895,
-  "stop": 663.54,
-  "risk": 2.58654285714288,
-  "entry_id": "bd96038b-eee6-44cd-ac1b-4731c0564a77",
-  "entry_time": "11:05",
-  "signal_close": 660.95
- },
+ "open": null,
  "day": "2026-12-31",
  "last_check": {
   "time": "2026-12-31 15:50:20",
@@ -181,13 +189,13 @@
   "note": "holding short 10, stop 663.54"
  },
  "errors": [],
- "updated": "2026-12-31 15:50:20 ET",
- "equity": 4972.45,
+ "updated": "2026-12-31 15:56:12 ET",
+ "equity": 4956.6,
  "summary": {
-  "trades": 10,
-  "total_r": -4.28,
-  "total_pnl": -78.88,
+  "trades": 11,
+  "total_r": -4.796,
+  "total_pnl": -92.23,
   "wins": 2,
-  "losses": 8
+  "losses": 9
  }
 }
