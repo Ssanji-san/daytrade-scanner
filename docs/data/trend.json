@@ -181,16 +181,13 @@
   }
  ],
  "open": null,
- "day": "2026-12-31",
+ "day": "2027-01-01",
  "last_check": {
-  "time": "2026-12-31 15:50:20",
-  "bar": "15:45",
-  "signal": 0,
-  "note": "holding short 10, stop 663.54"
+  "note": "market closed today"
  },
  "errors": [],
- "updated": "2026-12-31 15:56:23 ET",
- "equity": 4956.6,
+ "updated": "2027-01-01 07:30:16 ET",
+ "equity": 4956.45,
  "summary": {
   "trades": 11,
   "total_r": -4.796,
